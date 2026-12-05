@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FIC 俱乐部小程序 · 本地预览</title>
+<style>
+/* 完全离线：无外部字体、无网络请求、数据内置，交互状态存浏览器 localStorage */
+:root{--navy:#0b1f3a;--navy2:#16345c;--gold:#c9a227;--goldl:#f6eccd;--ink:#16213a;--muted:#6b7890;--line:#e6eaf1}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif;background:#e8edf4;color:var(--ink);display:flex;flex-direction:column;align-items:center;min-height:100vh;padding:24px 12px}
+.tip{font-size:13px;color:#64748b;margin-bottom:14px;text-align:center;line-height:1.6;max-width:420px}
+.tip b{color:var(--navy)}
+.phone{width:390px;max-width:100%;height:780px;background:#f4f6fa;border:10px solid #0f172a;border-radius:44px;overflow:hidden;box-shadow:0 24px 60px rgba(15,23,42,.28);display:flex;flex-direction:column;position:relative}
+.statusbar{height:30px;background:var(--navy);color:#fff;font-size:12px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;flex:none}
+.navbar{height:44px;background:var(--navy);color:#fff;display:flex;align-items:center;justify-content:center;font-size:15px;font-weight:700;flex:none;position:relative}
+.navbar .back{position:absolute;left:14px;font-size:22px;cursor:pointer}
+.screen{flex:1;overflow-y:auto;overflow-x:hidden}
+.tabbar{height:58px;background:#fff;border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);flex:none}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:11px;color:#94a3b8;cursor:pointer}
+.tab .ti{font-size:20px}
+.tab.on{color:var(--navy);font-weight:700}
+.page{padding:14px 14px 30px}
+/* ---- 首页：满天星 + 常务照片墙 ---- */
+.star-hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;padding:22px 16px 18px;background:linear-gradient(150deg,#0b1f3a,#16345c 60%,#1d4ed8);color:#fff;min-height:330px}
+.star-hero::before{content:'';position:absolute;width:300px;height:300px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-120px;top:-120px}
+.sh-top{display:flex;align-items:baseline;gap:8px}
+.sh-brand{font-size:48px;font-weight:900;letter-spacing:4px;line-height:1;background:linear-gradient(180deg,#fff3c4,#e8b84b 60%,#b8840f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 14px rgba(232,184,75,.25)}
+.sh-sub2{font-size:12px;opacity:.9;font-weight:600}
+.sh-title-en{font-size:16px;margin-top:12px;letter-spacing:2px;opacity:.92;font-weight:600}
+.sh-motto{font-size:12px;margin-top:10px;color:#f5d98a;font-weight:700;letter-spacing:.5px;line-height:1.6;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.starfield{position:relative;height:230px;margin-top:8px}
+.star{position:absolute;border-radius:50%;overflow:visible;cursor:pointer;box-shadow:0 10px 24px rgba(0,0,0,.3);border:3px solid rgba(255,255,255,.65);transition:transform .22s ease,box-shadow .22s ease;background:#12233d}
+.star img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none}
+.star-lbl{position:absolute;left:50%;bottom:-24px;transform:translateX(-50%);font-size:10px;font-weight:700;max-width:120px;overflow:hidden;text-overflow:ellipsis;color:#fff;white-space:nowrap;text-shadow:0 2px 6px rgba(0,0,0,.8);opacity:.75;pointer-events:none}
+.star-sub{position:absolute;left:50%;bottom:-40px;transform:translateX(-50%);font-size:8px;max-width:120px;overflow:hidden;text-overflow:ellipsis;color:rgba(255,255,255,.7);white-space:nowrap;pointer-events:none}
+.sh-hint{text-align:center;font-size:10px;opacity:.6;margin-top:16px}
+.section-title{font-size:17px;font-weight:800;color:var(--navy);margin:18px 0 4px}
+.section-sub{font-size:11px;color:var(--muted)}
+.member-grid{display:flex;flex-direction:column;gap:13px;margin-top:14px}
+.member-card{position:relative;display:flex;align-items:center;gap:13px;background:linear-gradient(135deg,#ffffff 0%,#f7f9fd 100%);border-radius:16px;padding:12px 14px 12px 18px;cursor:pointer;overflow:hidden;border:1px solid rgba(255,255,255,.9);box-shadow:0 2px 4px rgba(11,31,58,.04),0 8px 20px rgba(11,31,58,.10),0 18px 36px rgba(11,31,58,.06);transition:transform .2s cubic-bezier(.2,.8,.25,1),box-shadow .2s}
+.member-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--accent,#0b1f3a)}
+.member-card::after{content:'';position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);pointer-events:none}
+.member-card:hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(11,31,58,.06),0 14px 28px rgba(11,31,58,.14),0 24px 44px rgba(11,31,58,.08)}
+.m-photo{position:relative;width:78px;height:78px;flex:none;border-radius:50%;overflow:hidden;background:linear-gradient(150deg,#0b1f3a,#1b2b45);border:3px solid #fff;box-shadow:0 0 0 2px rgba(240,210,122,.55),0 6px 14px rgba(11,31,58,.28)}
+.m-photo img{width:100%;height:100%;object-fit:cover;object-position:center center;display:block}
+.m-info{flex:1;min-width:0;position:relative;z-index:1}
+.m-name{font-size:16px;font-weight:800;color:var(--navy);letter-spacing:.3px}
+.m-role{display:inline-block;font-size:11px;color:#fff;font-weight:700;margin-top:5px;background:linear-gradient(135deg,var(--accent,#0b1f3a),#2a4a72);padding:2px 9px;border-radius:99px}
+.m-dept{font-size:10px;color:var(--muted);margin-top:5px}
+.home-foot{text-align:center;font-size:11px;color:#94a3b8;padding:24px 0}
+/* ---- 活动页：圆圈滑动轨道 ---- */
+.orbit-hero{position:relative;overflow:hidden;border-radius:0 0 28px 28px;padding:20px 16px 18px;color:#fff;transition:background .4s;min-height:400px}
+.orbit-hero::before{content:'';position:absolute;width:320px;height:320px;border:1px solid rgba(255,255,255,.08);border-radius:50%;right:-140px;top:-140px}
+.oh-top{display:flex;align-items:baseline;gap:8px}
+.oh-brand{font-size:48px;font-weight:900;letter-spacing:4px;line-height:1;background:linear-gradient(180deg,#fff3c4,#e8b84b 60%,#b8840f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 2px 14px rgba(232,184,75,.25)}
+.oh-sub{font-size:12px;opacity:.9;font-weight:600}
+.oh-title{font-size:16px;margin-top:12px;letter-spacing:2px;opacity:.92;font-weight:600}
+.oh-motto{font-size:12px;margin-top:10px;color:#f5d98a;font-weight:700;letter-spacing:.5px;line-height:1.6;text-shadow:0 1px 8px rgba(0,0,0,.25)}
+.oh-swipe{text-align:center;font-size:10px;opacity:.6;margin-top:8px}
+.orbit-stage{position:relative;height:158px;margin-top:4px;touch-action:pan-y}
+.orb{position:absolute;border-radius:50%;cursor:pointer;transition:all .32s cubic-bezier(.2,.8,.25,1);box-shadow:0 8px 22px rgba(0,0,0,.35);overflow:visible}
+.orb img{width:100%;height:100%;border-radius:50%;object-fit:cover;display:block;pointer-events:none}
+.orb.focus{border:3px solid #f0d27a;box-shadow:0 0 0 4px rgba(240,210,122,.22),0 12px 30px rgba(0,0,0,.45)}
+.orb.dim{border:2px solid rgba(255,255,255,.55)}
+.orb.far{border:2px solid rgba(255,255,255,.3)}
+.orb-lbl{position:absolute;left:50%;bottom:-30px;transform:translateX(-50%);white-space:nowrap;text-align:center;pointer-events:none}
+.orb-lbl b{display:block;font-size:10px;font-weight:700;text-shadow:0 2px 6px rgba(0,0,0,.85)}
+.orb-lbl i{display:block;font-size:8px;opacity:.75;font-style:normal;margin-top:2px}
+.oh-arrow{position:absolute;top:86px;width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.3);color:#fff;font-size:16px;line-height:24px;text-align:center;cursor:pointer;z-index:5}
+.oh-arrow.l{left:2px}.oh-arrow.r{right:2px}
+.orbit-bar{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;margin-top:12px}
+.orbit-bar .badge{font-size:10px;background:#f0d27a;color:#3b2f05;padding:3px 9px;border-radius:99px;font-weight:700}
+.orbit-bar .otx{flex:1;font-size:12px;font-weight:700}
+.orbit-bar .otx small{display:block;font-size:9px;opacity:.7;font-weight:400;margin-top:2px}
+.orbit-bar .ogo{font-size:11px;background:rgba(255,255,255,.2);padding:6px 12px;border-radius:99px;cursor:pointer}
+/* ---- 通用 ---- */
+.head{background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:16px;padding:16px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between}
+.head .t{font-size:20px;font-weight:800}
+.head .s{font-size:11px;opacity:.75;margin-top:4px}
+.tabs{display:flex;gap:8px;margin-bottom:12px}
+.tabs .tb{flex:1;text-align:center;padding:8px 0;background:#fff;border:1px solid var(--line);border-radius:99px;font-size:12px;color:var(--muted);cursor:pointer}
+.tabs .tb.on{background:var(--navy);color:#fff;border-color:var(--navy);font-weight:700}
+.act{background:#fff;border-radius:16px;overflow:hidden;margin-bottom:12px;box-shadow:0 4px 16px rgba(11,31,58,.06);cursor:pointer}
+.cover{height:96px;display:flex;align-items:center;justify-content:center;position:relative;color:#fff;font-size:44px}
+.cover .st{position:absolute;right:10px;top:10px;font-size:10px;background:#fff;color:var(--navy);padding:3px 9px;border-radius:99px;font-weight:700}
+.ab{padding:12px}
+.at{font-size:15px;font-weight:800}
+.ad{font-size:11px;color:var(--muted);margin-top:4px}
+.as{font-size:12px;color:#475569;line-height:1.6;margin-top:8px}
+.am{display:flex;justify-content:space-between;align-items:center;margin-top:10px}
+.tag{font-size:10px;font-weight:700;padding:3px 10px;border-radius:99px;background:#eef2f8;color:var(--navy2)}
+.tag.gold{background:var(--goldl);color:#8a6b06}
+.tag.green{background:#e6f7ee;color:#137a45}
+.am .n{font-size:11px;color:var(--muted)}
+.btn{background:var(--navy);color:#fff;border:none;border-radius:99px;padding:9px 18px;font-size:13px;font-weight:600;cursor:pointer;width:100%}
+.btn.ghost{background:#fff;color:var(--navy);border:1px solid var(--line)}
+.btn.gold{background:linear-gradient(135deg,var(--gold),#e3c255);color:#3b2f05}
+.btn.sm{width:auto;padding:7px 14px;font-size:12px}
+.line{display:block;font-size:13px;margin-top:10px;line-height:1.6}
+.line .k{display:inline-block;width:52px;color:var(--muted)}
+.divider{height:1px;background:var(--line);margin:14px 0}
+.card{background:#fff;border-radius:16px;padding:16px;box-shadow:0 4px 16px rgba(11,31,58,.06);margin-bottom:12px}
+.card h3{font-size:15px;color:var(--navy);margin-bottom:12px}
+.board{background:#fff;border-radius:16px;overflow:hidden;box-shadow:0 4px 16px rgba(11,31,58,.06)}
+.bi{display:flex;align-items:center;padding:14px;border-bottom:1px solid #f1f5f9;cursor:pointer}
+.bi:last-child{border:none}
+.bii{width:40px;height:40px;border-radius:10px;background:#eef2f8;display:flex;align-items:center;justify-content:center;font-size:20px}
+.bim{flex:1;margin-left:12px}
+.bit{font-size:14px;font-weight:700}
+.bis{font-size:11px;color:var(--muted);margin-top:3px}
+.bic{font-size:12px;color:var(--gold);font-weight:700}
+.res{background:#f8fafc;border:1px solid #eef2f8;border-radius:10px;padding:11px;margin-bottom:9px;cursor:pointer}
+.rt{display:flex;justify-content:space-between}
+.rn{font-size:14px;font-weight:800}
+.rc{font-size:10px;color:var(--gold);font-weight:700}
+.rl{display:block;font-size:12px;margin-top:5px}
+.rnote{font-size:10px;color:var(--muted);margin-top:5px;display:block}
+.doc{display:flex;align-items:center;background:#fff;border-radius:12px;padding:12px;margin-bottom:9px;box-shadow:0 3px 12px rgba(11,31,58,.05);cursor:pointer}
+.di{width:40px;height:40px;border-radius:10px;background:var(--goldl);display:flex;align-items:center;justify-content:center;font-size:20px}
+.dm{flex:1;margin-left:12px}
+.dt{font-size:14px;font-weight:700}
+.dd{font-size:11px;color:var(--muted);margin-top:3px}
+.point{display:flex;gap:8px;margin-bottom:8px;font-size:12px;line-height:1.6;color:#334155}
+.point .dot{color:var(--gold)}
+textarea{width:100%;min-height:90px;border:1px solid var(--line);border-radius:8px;padding:8px;font-size:12px;margin-top:8px;background:#f8fafc;font-family:inherit}
+.intern{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;box-shadow:0 3px 12px rgba(11,31,58,.06)}
+.it{display:flex;justify-content:space-between}
+.ic{font-size:15px;font-weight:800;flex:1}
+.is{font-size:12px;color:var(--gold);font-weight:700}
+.ir{font-size:12px;margin-top:4px}
+.tg{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ie{font-size:11px;color:var(--gold);font-weight:700;float:right}
+.ib{margin-top:12px;padding-top:12px;border-top:1px solid #f1f5f9}
+.ibc{font-size:12px;line-height:1.7;color:#334155}
+.ibs{font-size:11px;color:var(--muted);margin-top:8px}
+.ia{display:flex;gap:8px;margin-top:12px}
+.profile{display:flex;align-items:center;background:linear-gradient(135deg,var(--navy),var(--navy2));color:#fff;border-radius:16px;padding:18px;margin-bottom:12px}
+.pa{width:54px;height:54px;border-radius:50%;background:#f0d27a;color:#3b2f05;font-size:26px;font-weight:800;display:flex;align-items:center;justify-content:center}
+.pm{flex:1;margin-left:14px}
+.pn{font-size:18px;font-weight:800}
+.pd{font-size:11px;opacity:.75;margin-top:4px}
+.edit{background:rgba(255,255,255,.16);color:#fff;border:none;border-radius:99px;padding:5px 12px;font-size:11px;cursor:pointer}
+.menu{display:flex;align-items:center;padding:12px 0;border-bottom:1px solid #f1f5f9;cursor:pointer}
+.menu:last-child{border:none}
+.mi{font-size:18px}
+.mt{flex:1;margin-left:10px;font-size:13px}
+.ma{font-size:20px;color:var(--gold)}
+.about{text-align:center;padding:24px 0;color:var(--muted);font-size:11px;line-height:1.8}
+.demo-tip{font-size:10px;color:#94a3b8;text-align:center;margin-top:14px;line-height:1.6}
+.empty{text-align:center;color:var(--muted);padding:40px 0;font-size:12px}
+.mask{position:absolute;inset:0;background:rgba(15,23,42,.45);display:none;align-items:flex-end;z-index:20}
+.mask.show{display:flex}
+.modal{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:22px;max-height:80%;overflow:auto}
+.modal h4{font-size:17px;color:var(--navy);margin-bottom:12px}
+.modal p{font-size:13px;line-height:1.7;white-space:pre-wrap;color:#334155}
+.modal .btn{margin-top:16px}
+.toast{position:absolute;left:50%;bottom:80px;transform:translateX(-50%);background:rgba(15,23,42,.9);color:#fff;padding:9px 18px;border-radius:99px;font-size:12px;z-index:30;opacity:0;transition:opacity .2s;pointer-events:none}
+.toast.show{opacity:1}
+/* 详情封面：真实图片 */
+.detail-cover{height:186px;border-radius:0 0 22px 22px;margin:0 -14px 14px;background-size:cover;background-position:center;position:relative;display:flex;align-items:flex-end;justify-content:center;padding-bottom:16px;overflow:hidden}
+.detail-cover .dc-mask{position:absolute;inset:0;background:linear-gradient(180deg,rgba(11,31,58,.05) 0%,rgba(11,31,58,.15) 45%,rgba(11,31,58,.72) 100%)}
+.detail-cover .dc-status{position:relative;color:#fff;font-size:11px;background:rgba(15,23,42,.5);padding:5px 14px;border-radius:99px;backdrop-filter:blur(4px)}
+</style>
+</head>
+<body>
+<div class="tip"><b>FIC 俱乐部小程序 · 本地预览</b><br>完全离线运行，数据只存在这个浏览器里；界面与小程序工程一致，用于确认样式与交互。点底部五个 tab 切换。<b>公开版已对账号密码与手机号打码</b>。</div>
+<div class="phone">
+  <div class="statusbar"><span>9:41</span><span>●●●  ▰</span></div>
+  <div class="navbar"><span class="back" id="back" style="display:none" onclick="goBack()">‹</span><span id="navTitle">首页</span></div>
+  <div class="screen" id="screen"></div>
+  <div class="tabbar" id="tabbar"></div>
+  <div class="mask" id="mask"><div class="modal"><h4 id="modalTitle"></h4><p id="modalBody"></p><button class="btn" onclick="closeModal()">知道了</button></div></div>
+  <div class="toast" id="toast"></div>
+</div>
+
+<script>
+/* ---------- 本地数据（内置，不联网） ---------- */
+const D={
+ motto:'依托校友平台 · 整合内外资源 · 成就暨大学子 · 服务暨南与社会',
+ committee:[
+  ['刘逸鹤','校内总顾问','校内顾问 · 广州','#0b1f3a','山东淄博 · 篮球','博士在读 · 统计学','积极乐观，做事严谨踏实。将尽心指导新任常务，与七位常务伙伴一起打磨俱乐部制度。','198****6218','assets/committee_c1.jpg'],
+  ['雷文豪','总负责人','总负责人 · 广州','#16345c','江西上饶 · 球类','硕士 · 税务专硕','沉稳靠谱、待人谦和，擅长统筹规划与多方沟通，全面统筹俱乐部运营。','184****7413','assets/committee_c2.jpg'],
+  ['齐庆翔','常务负责人','活动部 · 广州','#c9a227','山东聊城 · 投资读书','硕士 · 会计学专硕','开朗踏实、责任心强。凝心、聚力、实干是未来一年的行动核心。','199****3572','assets/committee_c3.jpg'],
+  ['赵雨鑫','外联负责人','活动部 · 广州','#1d6a63','河北保定 · 羽毛球游泳','硕士 · 金融学学硕','执行力强，擅长外部合作对接与资源拓展，为活动连接外部渠道。','130****3665','assets/committee_c4.jpg'],
+  ['江易霖','投资部负责人','投资部 · 番禺','#8a5a2b','中国台湾花莲 · 养花文玩','本科在读 · 金融学','逻辑清晰，擅长数据整理与行业研究，为投资类活动保驾护航。','186****1101','assets/committee_c5.jpg'],
+  ['黄盈盈','常务负责人','活动部 · 深圳','#a33b5c','广西钦州 · 运动手工','硕士 · 金融科技专硕','开朗善于沟通，重视条理与效率，做好活动策划与任务落实。','157****4221','assets/committee_c6.jpg'],
+  ['陈菲','常务负责人','宣传部 · 深圳','#4c5aa0','安徽安庆 · 唱歌旅游','硕士 · 金融科技专硕','待人真诚，看重责任感与执行力，愿意尝试和突破自己。','133****7594','assets/committee_c7.jpg'],
+  ['周润豪','信息技术负责人','宣传部 · 深圳','#2f7d5d','河南漯河 · 唱歌运动','硕士 · 金融科技专硕','擅长沟通与复杂任务拆分，提供信息与技术上的支持。','150****2110','assets/committee_c8.jpg']
+ ],
+ orbs:[
+  ['王彬老师讲座','宏观经济 · 筹办中','assets/wangbin.jpg','a1','act',82,'8%','2%'],
+  ['AI 金融应用','吴海峰博士 · 已完成','assets/ai-finance.jpg','a4','act',72,'40%','0%'],
+  ['AI 主题分享会','俱乐部合照 · 已完成','assets/group-ai.jpg','a4','act',94,'62%','22%'],
+  ['AI 时代业务增长','产业投资 · 已完成','assets/ai-growth.jpg','a3','act',70,'2%','40%'],
+  ['粤财信托参访','企业参访 · 已完成','assets/visit.jpg','a2','act',80,'38%','50%'],
+  ['投资策略分享会','俱乐部合照 · 已完成','assets/group-strategy.jpg','a3','act',76,'72%','62%']
+ ],
+ acts:[
+  {id:'a1',title:'王彬老师专题讲座',status:'ongoing',date:'2026-12-20',place:'暨南大学 · 学术报告厅',icon:'🎤',color:'#0b1f3a',img:'assets/wangbin.jpg',summary:'特邀王彬老师带来宏观经济与资产配置专题分享，正在统筹场地、宣传与报名。',src:'筹办中 · 本地占位图',signup:0},
+  {id:'a2',title:'粤财信托企业参访',status:'done',date:'2026-11-15',place:'广州 · 粤财大厦',icon:'🏦',color:'#16345c',img:'assets/visit.jpg',summary:'走进粤财信托，了解信托项目申报与运营实务，同学们与业务负责人深入交流。',src:'公众号「暨南大学金融与投资俱乐部」历史推文',signup:42},
+  {id:'a3',title:'量化投资分享会',status:'done',date:'2026-10-12',place:'暨南大学 · 教学楼',icon:'📊',color:'#1d6a63',img:'assets/group-strategy.jpg',summary:'校友主讲量化策略与风险管理，现场气氛热烈，参与同学收获颇丰。',src:'公众号「暨南大学金融与投资俱乐部」历史推文',signup:68},
+  {id:'a4',title:'企业研学 · AI 产业主题',status:'done',date:'2026-09-05',place:'深圳 · 企业展厅',icon:'🤖',color:'#4c5aa0',img:'assets/ai-finance.jpg',summary:'AI 产业主题分享与问答，近距离了解技术落地与产业趋势。',src:'公众号「暨南大学金融与投资俱乐部」历史推文',signup:55}
+ ],
+ tasks:[['宣传部','推文排版与封面图制作','陈菲','进行中'],['活动部','场地预约与流程把控','齐庆翔','待开始'],['外联部','对接主讲老师与嘉宾接待','赵雨鑫','已完成'],['投资部','现场签到与物资准备','江易霖','待开始'],['信息技术运行部','报名收集与现场拍照','周润豪','进行中'],['活动部','主持稿与到场引导','黄盈盈','待开始']],
+ resources:[['稿定设计','184****7413','******','公开版 · 完整凭据仅俱乐部内部可见'],['推文制作 · 秀米','159****9139','******','公开版 · 完整凭据仅俱乐部内部可见'],['FIC 微信公众号','fi_club_jnu','******','公开版 · 完整凭据仅俱乐部内部可见']],
+ docs:[
+  ['d1','📝','推文排版全流程','排版步骤 / 格式规范 / 封面图制作 / 审核流程',['排版工具：秀米网站，先挑选模板（免费、按主题风格、按稿件结构），另存给自己。','正文编辑顺序：标题、摘要 → 正文 → 图片 → 署名，摘要写清 When/Who/Where/What。','硬性要求：首行缩进、图片下方添加图注；建议字号 16、段落间空行。','署名统一模板（图片/文案/排版/校对/一审/二审），左对齐，人名不要写错。','封面图：无合照用 Canva 制作，有合照直接使用合照。']],
+  ['d2','📷','活动照片拍摄构图','摄像基础 / 拍摄流程 / 构图技巧 / 注意事项',['光圈与 F 值成反比，光圈越大景深越浅，人像多用大光圈突出主体。','快门控制光线照射传感器时间，即曝光时间长短。','感光度 ISO 指感光元件对光线的敏感程度，数值越高越敏感。','流程：检查设备 → 找机位拍空镜 → 明确主要人物 → 拍开始/经过/结束 → 筛选后期。','注意人物自然、画面清晰，素材充足再收工。']],
+  ['d3','💡','活动经验沉淀','历次活动复盘与要点（Demo 示例）',['提前两周锁定场地与嘉宾，预留协调时间。','报名统一走问卷星或群报数，截止前一天提醒一次。','物料清单：签到表、名牌、背景板、拍摄设备、备用电源。','活动结束 48 小时内完成推文发布与照片归档。']],
+  ['d4','🎨','AI 生图','对话式生成活动海报（暂定，Demo 占位）',['规划中：将接入对话式 AI，输入活动主题即可生成宣传图。','当前 Demo 仅展示功能入口，不调用外部服务。']]
+ ],
+ interns:[
+  {id:'i1',company:'广东粤财信托有限公司',salary:'面议',title:'实习生招聘',place:'广州 · 东风中路粤财大厦',email:'xtphjrb@yuecaiholdings.com',content:'协助客户经理开展业务：信托项目申报（尽职调查、申报材料、交易结构设计、法律文书）、信托项目运营（利益分配、核算、运营报告、信息披露）。每周不少于4天、不少于2个月，可开实习证明。要求985/211本科以上，包三餐。',subject:'姓名-学校-专业-年级-可实习X个月-一周X天'},
+  {id:'i2',company:'某公募基金管理有限公司',salary:'200-300/天',title:'研究部实习生',place:'上海 · 陆家嘴',email:'intern@fund-demo.com',content:'协助行业研究员整理数据、撰写点评、维护数据库，参与晨会与路演准备。要求金融/财务相关专业，熟练 Excel 与 Wind，每周4天以上。',subject:'姓名-学校-专业-可实习时长'},
+  {id:'i3',company:'某证券公司研究所',salary:'150/天',title:'策略组实习生',place:'深圳 · 福田',email:'intern@sec-demo.com',content:'协助策略分析师完成数据整理、图表制作与报告校对，跟踪宏观与行业高频数据。要求细心、抗压，实习期3个月以上。',subject:'姓名-学校-专业-一周X天-可实习X个月'}
+ ]
+};
+const LS={get(k,d){try{const v=localStorage.getItem('fic_'+k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem('fic_'+k,JSON.stringify(v))}catch(e){}}};
+let acts=LS.get('acts',D.acts),docs=LS.get('docs',D.docs),interns=LS.get('interns',D.interns),profile=LS.get('profile',{name:'FIC 成员',dept:'投资部',grade:'2027 届',phone:'',wechat:'',note:'Demo 示例资料'});
+let tab='home',sub=null,actCur='all',openIntern='',modalCb=null,orbitFocus=0;
+const ACT_IMG={a1:'assets/wangbin.jpg',a2:'assets/visit.jpg',a3:'assets/group-strategy.jpg',a4:'assets/ai-finance.jpg'};
+const pal=[['#0b1f3a','#16345c'],['#1d4ed8','#16345c'],['#1d6a63','#0b1f3a'],['#8a6b06','#c9a227'],['#7a2747','#a33b5c'],['#1e3a8a','#4c5aa0']];
+const TABS=[['home','🏠','首页'],['activities','📅','活动'],['tools','🧰','工具'],['internships','💼','实习'],['mine','👤','我的']];
+const $=id=>document.getElementById(id);
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
+function toast(t){const el=$('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(()=>el.classList.remove('show'),1400)}
+function copy(t){if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(()=>toast('已复制'),()=>toast('已复制：'+t))}else{toast('请手动复制：'+t)}}
+function modal(title,body,cb){$('modalTitle').textContent=title;$('modalBody').textContent=body;modalCb=cb||null;$('mask').classList.add('show')}
+function closeModal(){$('mask').classList.remove('show');if(modalCb){const cb=modalCb;modalCb=null;cb()}}
+function navTitle(){return sub==='detail'?'活动详情':sub==='tasks'?'协同看板':sub==='doc'?'资料详情':TABS.find(t=>t[0]===tab)[2]}
+function refreshNav(){$('navTitle').textContent=navTitle();$('back').style.display=sub?'block':'none';$('tabbar').style.display=sub?'none':'grid'}
+function goTab(t){tab=t;sub=null;$('screen').scrollTop=0;render();refreshNav()}
+function goBack(){sub=null;$('screen').scrollTop=0;render();refreshNav()}
+function renderTabbar(){$('tabbar').innerHTML=TABS.map(t=>`<div class="tab ${t[0]===tab?'on':''}" onclick="goTab('${t[0]}')"><span class="ti">${t[1]}</span><span>${t[2]}</span></div>`).join('')}
+
+/* ---------- 首页：满天星 + 常务 ---------- */
+function renderHome(){
+ return `<div class="page" style="padding:0 0 30px">
+  <div class="star-hero" onmousemove="starMove(event)" onmouseleave="starLeave()">
+   <div class="sh-top"><span class="sh-brand">FIC</span><span class="sh-sub2">金融与投资俱乐部</span></div>
+   <div class="sh-title-en">invest · connect · grow</div>
+   <div class="sh-motto">${D.motto}</div>
+   <div class="starfield" id="starfield">
+    ${D.orbs.map((o,i)=>`<div class="star" style="width:${o[5]}px;height:${o[5]}px;left:${o[6]};top:${o[7]}" onclick="orbTap(${i})">
+      <img src="${o[2]}" alt="${esc(o[0])}"><div class="star-lbl">${esc(o[0])}</div><div class="star-sub">${esc(o[1])}</div>
+    </div>`).join('')}
+   </div>
+   <div class="sh-hint">✦ 鼠标移到照片上会放大 · 点击看活动</div>
+  </div>
+  <div class="page" style="padding-top:16px">
+   <div class="section-title">2027 届常务 · 部门负责人</div>
+   <div class="section-sub">点开头像看介绍与联系方式</div>
+   <div class="member-grid">
+    ${D.committee.map((c,i)=>`<div class="member-card" style="--accent:${c[3]}" onclick="memberTap(${i})">
+      <div class="m-photo"><img src="${c[8]||''}" alt="${esc(c[0])}" loading="lazy"></div>
+      <div class="m-info"><div class="m-name">${c[0]}</div><div class="m-role">${c[1]}</div><div class="m-dept">${c[2]}</div></div>
+    </div>`).join('')}
+   </div>
+   <div class="home-foot">${D.committee.length} 位常务 · 一起把 FIC 做得更好</div>
+  </div>
+ </div>`;
+}
+function starMove(e){
+ const f=$('starfield');if(!f)return;
+ const r=f.getBoundingClientRect();
+ const mx=e.clientX-r.left, my=e.clientY-r.top;
+ f.querySelectorAll('.star').forEach(el=>{
+   const bx=el.offsetLeft+el.offsetWidth/2, by=el.offsetTop+el.offsetHeight/2;
+   const d=Math.sqrt((mx-bx)*(mx-bx)+(my-by)*(my-by));
+   const near=Math.max(0,1-d/150);
+   el.style.transform='scale('+(1+near*.5).toFixed(3)+')';
+   el.style.zIndex=String(10+Math.round(near*10));
+   el.style.boxShadow=near>.1?'0 0 0 3px rgba(240,210,122,'+(.3+near*.5).toFixed(2)+'), 0 12px 30px rgba(0,0,0,.35)':'0 10px 24px rgba(0,0,0,.3)';
+   const lb=el.querySelector('.star-lbl');if(lb)lb.style.opacity=String(.75+near*.25);
+ });
+}
+function starLeave(){
+ const f=$('starfield');if(!f)return;
+ f.querySelectorAll('.star').forEach(el=>{el.style.transform='scale(1)';el.style.zIndex='1';el.style.boxShadow='0 10px 24px rgba(0,0,0,.3)';const lb=el.querySelector('.star-lbl');if(lb)lb.style.opacity='.75';});
+}
+function orbTap(i){const o=D.orbs[i];if(o[4]==='act')openActivity(o[3]);else modal(o[0],o[1])}
+function memberTap(i){const c=D.committee[i];modal(c[0]+' · '+c[1],c[2]+'\n'+c[5]+'\n籍贯兴趣：'+c[4]+'\n\n'+c[6]+'\n\n联系方式：'+c[7],()=>copy(c[7]))}
+
+/* ---------- 活动页：圆圈滑动轨道 + 列表 ---------- */
+function renderActivities(){
+ const list=acts.filter(a=>actCur==='all'||a.status===actCur);
+ return `<div class="page" style="padding:0 0 30px">
+  <div class="orbit-hero" id="orbitHero">
+   <div class="oh-top"><span class="oh-brand">FIC</span><span class="oh-sub">金融与投资俱乐部</span></div>
+   <div class="oh-title">invest · connect · grow</div>
+   <div class="oh-motto">${D.motto}</div>
+   <div class="oh-swipe">‹ 左右滑动，看看我们走过的路 ›</div>
+   <div class="orbit-stage" id="orbitStage"></div>
+   <div class="oh-arrow l" onclick="orbitSwipe(-1)">‹</div>
+   <div class="oh-arrow r" onclick="orbitSwipe(1)">›</div>
+   <div class="orbit-bar" id="orbitBar"></div>
+  </div>
+  <div class="page" style="padding-top:16px">
+   <div class="head"><div><div class="t">活动中心</div><div class="s">集合信息 · 统计人数 · 协同分工</div></div></div>
+   <div class="tabs">${[['all','全部'],['ongoing','筹办中'],['done','已完成']].map(t=>`<div class="tb ${actCur===t[0]?'on':''}" onclick="actTab('${t[0]}')">${t[1]}</div>`).join('')}</div>
+   ${list.map(a=>`<div class="act" onclick="openActivity('${a.id}')"><div class="cover" style="background:linear-gradient(135deg,${a.color},#2a4a72)">${a.icon}<span class="st">${a.status==='done'?'已完成':'筹办中'}</span></div>
+   <div class="ab"><div class="at">${esc(a.title)}</div><div class="ad">${a.date} · ${esc(a.place)}</div><div class="as">${esc(a.summary)}</div>
+   <div class="am"><span class="tag ${a.status==='done'?'green':'gold'}">${a.status==='done'?'公众号回顾':'筹办中'}</span><span class="n">报名 ${a.signup} 人</span></div></div></div>`).join('')}
+   ${list.length?'':'<div class="empty">该分类下暂无活动</div>'}</div></div>`;
+}
+function orbitRender(){
+ const stage=$('orbitStage');if(!stage)return;
+ const n=D.orbs.length,focus=((orbitFocus%n)+n)%n;
+ stage.innerHTML=D.orbs.map((o,i)=>{
+  let d=i-focus;if(d>n/2)d-=n;if(d<-n/2)d+=n;
+  const ad=Math.abs(d);if(ad>3)return '';
+  const size=ad===0?92:ad===1?72:ad===2?58:46;
+  const left=`calc(50% + ${d*84}px - ${size/2}px)`,top=`${44+(ad===0?0:ad*6)}px`;
+  const cls=ad===0?'focus':ad<=2?'dim':'far';
+  const op=ad<=2?1:Math.max(.3,.6-(ad-3)*.15);
+  const lbl=ad<=1?`<div class="orb-lbl"><b>${esc(o[0])}</b><i>${esc(o[1])}</i></div>`:'';
+  return `<div class="orb ${cls}" style="width:${size}px;height:${size}px;left:${left};top:${top};opacity:${op}" onclick="orbitSet(${i})"><img src="${o[2]}" alt="">${lbl}</div>`;
+ }).join('');
+ const o=D.orbs[focus];
+ const bar=$('orbitBar');if(bar)bar.innerHTML=`<span class="badge">活动</span><span class="otx">${esc(o[0])}<small>${esc(o[1])}</small></span><span class="ogo" onclick="openActivity('${o[3]}')">查看 ›</span>`;
+ const hero=$('orbitHero');if(hero){const p=pal[focus%pal.length];hero.style.background=`linear-gradient(150deg,${p[0]},${p[1]})`;}
+}
+function orbitSet(i){orbitFocus=i;orbitRender()}
+function orbitSwipe(d){orbitFocus+=d;orbitRender()}
+function actTab(c){actCur=c;render()}
+let _orbitTouchX=null;
+function orbitTouchStart(e){_orbitTouchX=e.touches[0].clientX}
+function orbitTouchEnd(e){if(_orbitTouchX===null)return;const dx=e.changedTouches[0].clientX-_orbitTouchX;_orbitTouchX=null;if(Math.abs(dx)>40)orbitSwipe(dx<0?1:-1)}
+function openActivity(id){window._act=acts.find(a=>a.id===id)||acts[0];sub='detail';render();refreshNav()}
+function renderDetail(){const a=window._act;const img=a.img||ACT_IMG[a.id]||'';return `<div class="page" style="padding:0 14px 30px">
+ <div class="detail-cover" style="background-image:url('${img}')"><div class="dc-mask"></div><div class="dc-status">${a.status==='done'?'已完成 · 公众号回顾':'筹办中'}</div></div>
+ <div class="card"><h3>${esc(a.title)} <span class="tag ${a.status==='done'?'green':'gold'}">${a.status==='done'?'已结束':'进行中'}</span></h3>
+  <span class="line"><span class="k">时间</span>${a.date}</span><span class="line"><span class="k">地点</span>${esc(a.place)}</span><span class="line"><span class="k">速览</span>${esc(a.summary)}</span>
+  <div class="divider"></div><span class="line" style="font-size:11px;color:var(--muted)">素材来源（本地 Demo）</span><span class="line">${esc(a.src)}</span>
+  <button class="btn ghost" style="margin-top:12px" onclick="copy('${esc(a.src)}')">复制来源说明</button></div>
+ <div class="section-title">筹办看板</div><div class="board">
+  <div class="bi"><div class="bii">👥</div><div class="bim"><div class="bit">参与人数</div><div class="bis">选择问卷星 / 群报数等工具同步</div></div><div class="bic" onclick="openTasks('signup')">${a.signup} 人 ›</div></div>
+  <div class="bi" onclick="openTasks('task')"><div class="bii">📋</div><div class="bim"><div class="bit">筹办分工</div><div class="bis">填写文档链接 · 查看部门分工</div></div><div class="bic">›</div></div></div>
+ <div class="demo-tip">Demo 说明：数据保存在本机，跳转真实文档/群报数为后续联网版本功能。</div></div>`;
+}
+function openTasks(mode){window._mode=mode;sub='tasks';render();refreshNav()}
+function renderTasks(){const a=window._act,mode=window._mode;
+ if(mode==='signup')return `<div class="page"><div class="head"><div><div class="t">参与人数统计</div><div class="s">${esc(a.title)} · 当前 ${a.signup} 人</div></div></div>
+  <div class="card"><h3>选择宣传 / 统计工具</h3><div style="font-size:11px;color:var(--muted);line-height:1.6">选择工具后 Demo 会记录你的选择；真实同步为后续联网功能。</div>
+  ${['问卷星','群报数'].map(t=>`<div class="res" onclick="pickTool('${t}')" id="tool-${t}"><div class="rt"><span class="rn">${t==='问卷星'?'📊':'📱'} ${t}</span><span class="rc" id="chk-${t}"></span></div></div>`).join('')}
+  <div style="display:flex;align-items:center;justify-content:space-between;margin:14px 0"><span style="font-size:13px;font-weight:700">已统计人数</span><div style="display:flex;align-items:center;gap:14px"><span class="btn ghost sm" style="padding:4px 12px" onclick="chgCount(-1)">−</span><b id="cnt" style="font-size:20px;min-width:36px;text-align:center">${a.signup}</b><span class="btn ghost sm" style="padding:4px 12px" onclick="chgCount(1)">＋</span></div></div>
+  <button class="btn" onclick="saveSignup()">保存到本机</button></div>
+  <div class="demo-tip">Demo：群报数 / 问卷星为微信生态工具，此处本地模拟，不发起网络请求。</div></div>`;
+ return `<div class="page"><div class="head"><div><div class="t">筹办分工</div><div class="s">${esc(a.title)} · 文档驱动协同</div></div></div>
+  <div class="card"><h3>分工文档链接 <span style="font-size:10px;color:var(--muted);font-weight:400">金山 / 腾讯文档</span></h3>
+  <input id="docurl" placeholder="粘贴金山文档或腾讯文档链接" style="width:100%;padding:9px;border:1px solid var(--line);border-radius:8px;font-size:12px" value="${esc(a.docUrl||'')}">
+  <button class="btn ghost" style="margin-top:10px" onclick="parseDoc()">读取文档（Demo 模拟）</button>
+  ${a.docName?`<div style="font-size:11px;color:var(--muted);margin-top:8px">已关联：${esc(a.docName)}</div>`:''}</div>
+  <div class="section-title">部门分工（读取结果 / 可编辑）</div>
+  ${D.tasks.map(t=>`<div class="card" style="padding:12px"><div style="display:flex;justify-content:space-between"><b style="font-size:13px">${t[0]}</b><span class="tag ${t[3]==='已完成'?'green':t[3]==='进行中'?'gold':''}">${t[3]}</span></div><div style="font-size:12px;margin-top:8px">${t[1]}</div><div style="font-size:11px;color:var(--muted);margin-top:5px">负责人：${t[2]}</div></div>`).join('')}
+  <div class="demo-tip">Demo：真实读取金山/腾讯文档需联网与授权，此处展示本地样例数据，均保存在本机。</div></div>`;
+}
+let selTool='',cnt=0;
+function pickTool(t){selTool=t;['问卷星','群报数'].forEach(x=>{$('chk-'+x).textContent=x===selTool?'✓':''})}
+function chgCount(d){cnt=Math.max(0,cnt+d);$('cnt').textContent=cnt}
+function saveSignup(){const a=window._act;a.signup=cnt;LS.set('acts',acts);toast('已保存到本机')}
+function parseDoc(){const u=$('docurl').value.trim();if(!u){toast('请先粘贴文档链接');return}const a=window._act;a.docUrl=u;a.docName=a.docName||'王彬老师讲座分工表（示例）';LS.set('acts',acts);modal('Demo：文档读取成功','已关联「'+a.docName+'」。\n下方展示本地示例分工数据；真实文档内容解析将在联网版本实现。')}
+
+/* ---------- 工具 ---------- */
+function renderTools(){return `<div class="page"><div class="head"><div><div class="t">承办工具箱</div><div class="s">资料 · 账号 · 经验 一站式支持</div></div></div>
+ <div class="card"><h3>🔑 会员资料 <span style="font-size:10px;color:var(--muted);font-weight:400">点击卡片复制</span></h3>
+ ${D.resources.map((r,i)=>`<div class="res" onclick="resTap(${i})"><div class="rt"><span class="rn">${r[0]}</span><span class="rc">复制账号密码</span></div><span class="rl">账号：${r[1]}</span><span class="rl">密码：${r[2]}</span><span class="rnote">${r[3]}</span></div>`).join('')}</div>
+ <div class="section-title">资料库 · 可下载 / 上传更新 / 修改</div>
+ ${docs.map((d,i)=>`<div class="doc" onclick="openDoc(${i})"><div class="di">${d[1]}</div><div class="dm"><div class="dt">${esc(d[2])}</div><div class="dd">${esc(d[3])}</div></div><div style="color:var(--gold);font-size:20px">›</div></div>`).join('')}
+ <button class="btn ghost" onclick="uploadDoc()">+ 上传新资料（Demo 本地）</button></div>`}
+function resTap(i){const r=D.resources[i];modal(r[0],'账号：'+r[1]+'\n密码：'+r[2]+'\n\n'+r[3],()=>copy(r[1]+' / '+r[2]))}
+let docIdx=0;
+function openDoc(i){docIdx=i;sub='doc';render();refreshNav()}
+function renderDoc(){const d=docs[docIdx];return `<div class="page"><div class="head"><div style="font-size:34px">${d[1]}</div><div style="margin-left:12px"><div class="t">${esc(d[2])}</div><div class="s">${esc(d[3])}</div></div></div>
+ <div class="card"><h3>资料要点 <span style="font-size:10px;color:var(--muted);font-weight:400">可编辑</span></h3>
+ ${d[4].map(p=>`<div class="point"><span class="dot">•</span><span>${esc(p)}</span></div>`).join('')}
+ <textarea id="docedit" placeholder="编辑或补充要点（保存到本机）">${esc(d[4].join('\n'))}</textarea>
+ <button class="btn" style="margin-top:10px" onclick="saveDoc()">保存修改到本机</button></div>
+ <div class="card"><h3>资料操作</h3><div style="display:flex;gap:8px"><button class="btn ghost" onclick="copy($('docedit').value)">下载资料（Demo 复制文字）</button><button class="btn ghost" onclick="uploadDoc()">上传更新资料</button></div>
+ <div style="font-size:10px;color:var(--muted);margin-top:10px">Demo：下载仅复制资料文字；上传仅记录文件名，均不联网。</div></div></div>`}
+function saveDoc(){const t=$('docedit').value.trim();if(!t){toast('内容为空');return}const pts=t.split('\n').filter(s=>s.trim());docs[docIdx][4]=pts;LS.set('docs',docs);toast('已保存到本机');render()}
+function uploadDoc(){modal('Demo：上传资料','真实上传需选择本机文件并联网存储。Demo 阶段不上传、不外传，资料修改请直接在文本框编辑并保存。')}
+
+/* ---------- 实习 ---------- */
+function renderInterns(){return `<div class="page"><div class="head"><div><div class="t">实习简讯</div><div class="s">岗位速递 · 一键投递</div></div><button class="btn gold sm" style="width:auto" onclick="importIntern()">＋ 导入</button></div>
+ <div style="font-size:11px;color:var(--muted);margin-bottom:10px">点击卡片展开详情 · 投递邮箱可复制</div>
+ ${interns.map(it=>`<div class="intern"><div onclick="toggleIntern('${it.id}')"><div class="it"><span class="ic">${esc(it.company)}</span><span class="is">${esc(it.salary)}</span></div><div class="ir">${esc(it.title)}</div><div class="tg"><span class="tag gold">${esc(it.place)}</span><span class="tag">${esc(it.email)}</span></div><span class="ie">${openIntern===it.id?'收起 ∧':'展开 ∨'}</span></div>
+ ${openIntern===it.id?`<div class="ib"><div class="ibc">${esc(it.content)}</div><div class="ibs">邮件主题：${esc(it.subject)}</div><div class="ia"><button class="btn ghost sm" onclick="copy('${it.email}')">复制邮箱</button><button class="btn gold sm" onclick="forward('${it.id}')">转发到群聊（Demo）</button></div></div>`:''}</div>`).join('')}
+ <div class="demo-tip">Demo：转发到微信群需微信分享能力，此处模拟生成转发文案，不主动发起外传。</div></div>`}
+function toggleIntern(id){openIntern=openIntern===id?'':id;render()}
+function importIntern(){modal('Demo：导入实习信息','真实导入可读取微信文件/聊天中的招聘文本并自动解析。Demo 阶段点确定载入一条本地示例。',()=>{interns.unshift({id:'i-'+Date.now(),company:'示例 · 某银行深圳分行',salary:'180/天',title:'零售业务实习生',place:'深圳 · 福田',email:'intern@bank-demo.com',content:'协助客户经理完成零售业务办理、客户维护与资料整理，要求金融相关专业，每周4天以上。',subject:'姓名-学校-专业-可实习时长'});LS.set('interns',interns);render();toast('已导入到本机')})}
+function forward(id){const it=interns.find(x=>x.id===id);const text='【实习速递】'+it.company+' · '+it.title+'\n'+it.place+'\n薪资：'+it.salary+'\n投递：'+it.email;copy(text);modal('Demo：转发已准备','文案已复制到剪贴板，可粘贴到目标群聊。真实「一键转发到指定群」需微信分享能力，联网版本实现。')}
+
+/* ---------- 我的 ---------- */
+function renderMine(){const short=(profile.name||'?')[0];return `<div class="page"><div class="profile"><div class="pa">${esc(short)}</div><div class="pm"><div class="pn">${esc(profile.name)}</div><div class="pd">${esc(profile.dept)} · ${esc(profile.grade)}</div></div><button class="edit" onclick="editProfile()">编辑</button></div>
+ <div class="card"><h3>个人信息</h3><span class="line"><span class="k">手机</span>${esc(profile.phone||'未填写')}</span><span class="line"><span class="k">微信</span>${esc(profile.wechat||'未填写')}</span><span class="line"><span class="k">备注</span>${esc(profile.note||'—')}</span></div>
+ <div class="card"><h3>快捷入口</h3>
+ ${[['👥','常务与部门负责人','home'],['🔑','会员资料账号','tools'],['📅','我参与的活动','activities'],['ℹ️','关于本地 Demo','about']].map(m=>`<div class="menu" onclick="menuTap('${m[2]}')"><span class="mi">${m[0]}</span><span class="mt">${m[1]}</span><span class="ma">›</span></div>`).join('')}</div>
+ <div class="about"><div style="font-weight:700;color:var(--navy)">FIC · 金融与投资俱乐部</div><div>${D.motto}</div><div style="margin-top:8px">本地 Demo · 数据仅存本机 · v1.0</div></div></div>`}
+function editProfile(){const v=window.prompt('编辑备注（Demo，保存到本机）',profile.note||'');if(v!==null){profile.note=v;LS.set('profile',profile);render();toast('已保存到本机')}}
+function menuTap(k){if(k==='about')modal('关于本地 Demo','本小程序为 FIC 信息同步工具 Demo。所有数据（成员、活动、资料、实习）均为本地示例，保存在你的浏览器/手机本机，不联网、不外传、不上传服务器。后续可在此基础上接入云端同步、文档读取、群报数与 AI 生图。');else goTab(k)}
+
+/* ---------- 渲染入口 ---------- */
+function render(){
+ const s=$('screen');
+ if(sub==='detail')s.innerHTML=renderDetail();
+ else if(sub==='tasks'){s.innerHTML=renderTasks();selTool='';cnt=window._act.signup;pickTool('问卷星')}
+ else if(sub==='doc')s.innerHTML=renderDoc();
+ else if(tab==='home')s.innerHTML=renderHome();
+ else if(tab==='activities'){s.innerHTML=renderActivities();orbitRender()}
+ else if(tab==='tools')s.innerHTML=renderTools();
+ else if(tab==='internships')s.innerHTML=renderInterns();
+ else s.innerHTML=renderMine();
+ renderTabbar();
+ const stage=$('orbitStage');
+ if(stage){stage.addEventListener('touchstart',orbitTouchStart,{passive:true});stage.addEventListener('touchend',orbitTouchEnd,{passive:true});}
+}
+render();refreshNav();
+</script>
+</body>
+</html>
