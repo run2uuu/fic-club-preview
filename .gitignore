@@ -1,0 +1,11 @@
+# 发布用副本：与 index.html 内容完全相同，仅用于对外分享/上传时的改名文件
+公开分享版.html
+
+# WorkBuddy 部署标记文件
+*.genie
+.workbuddy/
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+desktop.ini
