@@ -9,3 +9,6 @@
 .DS_Store
 Thumbs.db
 desktop.ini
+
+# 同步脚本（本地工具，不随站点发布）
+sync.sh
